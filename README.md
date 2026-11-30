@@ -4,10 +4,12 @@
     <img src="./.github/assets/logo.png" alt="Mihon logo" title="Mihon logo" width="80"/>
 </a>
 
-# Mihon [App](#)
+# Mihon Gray [App](#)
 
 ### Full-featured reader
 Discover and read manga, webtoons, comics, and more – easier than ever on your Android device.
+
+**A fork of [Mihon](https://github.com/mihonapp/mihon) with a Material 3 (Material You) redesign.** It adds a floating navigation dock, an expressive graphite-and-sage theme, redesigned library and browsing surfaces, and switches to restore the classic Mihon interface or reduce motion.
 
 [![Discord server](https://img.shields.io/discord/1195734228319617024.svg?label=&labelColor=6A7EC2&color=7389D8&logo=discord&logoColor=FFFFFF)](https://discord.gg/mihon)
 [![GitHub downloads](https://img.shields.io/github/downloads/mihonapp/mihon/total?label=downloads&labelColor=27303D&color=0D1117&logo=github&logoColor=FFFFFF&style=flat)](https://mihon.app/download)
