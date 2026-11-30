@@ -54,6 +54,14 @@ Before reporting a new issue, take a look at the [FAQ](https://mihon.app/docs/fa
 [![mihonapp/website - GitHub](https://github-stats-extended.vercel.app/api/pin/?username=mihonapp&repo=website&bg_color=161B22&text_color=c9d1d9&title_color=0877d2&icon_color=0877d2&border_radius=8&hide_border=true&description_lines_count=2)](https://github.com/mihonapp/website/)
 [![mihonapp/bitmap.kt - GitHub](https://github-stats-extended.vercel.app/api/pin/?username=mihonapp&repo=bitmap.kt&bg_color=161B22&text_color=c9d1d9&title_color=0877d2&icon_color=0877d2&border_radius=8&hide_border=true&description_lines_count=2)](https://github.com/mihonapp/bitmap.kt/)
 
+### Mihon Gray Contributors
+
+Mihon Gray is maintained by [DREAMUCXE (@Dreamucxe)](https://github.com/Dreamucxe).
+
+* **DREAMUCXE** — fork maintainer and Material 3 redesign.
+
+The original Mihon project and its contributors are credited below.
+
 ### Credits
 
 Thank you to all the people who have contributed!
