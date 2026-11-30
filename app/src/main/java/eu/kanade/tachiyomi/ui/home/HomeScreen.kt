@@ -1,10 +1,14 @@
 package eu.kanade.tachiyomi.ui.home
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -16,11 +20,15 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
@@ -34,6 +42,8 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.result.LocalResultEventBus
 import androidx.navigation3.runtime.result.ResultEffect
+import eu.kanade.presentation.theme.LocalClassicDesign
+import eu.kanade.presentation.theme.LocalReduceMotion
 import eu.kanade.presentation.util.rememberAnimatedVectorPainter
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.browse.BrowseShowExtensionsEvent
@@ -57,6 +67,8 @@ import mihon.presentation.core.util.isTabletUi
 import soup.compose.material.motion.animation.materialFadeThroughIn
 import soup.compose.material.motion.animation.materialFadeThroughOut
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.LocalNavigationDockInsets
+import tachiyomi.presentation.core.components.NavigationDockInsets
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -138,71 +150,86 @@ fun HomeScreen() {
     val navigator = LocalNavigator.current
     val resultEventBus = LocalResultEventBus.current
     val tabletUi = isTabletUi()
-    val navigationSuiteType = if (tabletUi) {
-        NavigationSuiteType.NavigationRail
-    } else {
-        NavigationSuiteType.NavigationBar
-    }
+    val classicDesign = LocalClassicDesign.current
+    val reduceMotion = LocalReduceMotion.current
+
     val navigationSuiteState = rememberNavigationSuiteScaffoldState()
     LaunchedEffect(navigationSuiteState, tabletUi) {
         if (tabletUi) navigationSuiteState.show()
     }
 
+    var dockVisible by remember { mutableStateOf(true) }
+    var dockEntered by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        dockEntered = true
+    }
+
     ResultEffect<ShowBottomNavEvent> {
-        if (tabletUi || it.visible) {
-            navigationSuiteState.show()
+        if (classicDesign) {
+            if (tabletUi || it.visible) {
+                navigationSuiteState.show()
+            } else {
+                navigationSuiteState.hide()
+            }
         } else {
-            navigationSuiteState.hide()
+            dockVisible = tabletUi || it.visible
         }
     }
 
-    NavigationSuiteScaffold(
-        navigationSuiteType = navigationSuiteType,
-        state = navigationSuiteState,
-        navigationSuiteColors = NavigationSuiteDefaults.colors(
-            navigationRailContainerColor = MaterialTheme.colorScheme
-                .surfaceColorAtElevation(3.dp),
-        ),
-        navigationItemVerticalArrangement = Arrangement.Center,
-        navigationItems = {
-            TABS.fastForEach { NavigationSuiteItem(it, tabNavigator, navigationSuiteType) }
-        },
-    ) {
-        val tabStateHolder = rememberSaveableStateHolder()
-        NavigatorDisplay(
-            navigator = tabNavigator,
-            entryDecorators = listOf(
-                remember(tabStateHolder) {
-                    NavEntryDecorator { entry ->
-                        tabStateHolder.SaveableStateProvider(entry.contentKey) { entry.Content() }
+    if (classicDesign) {
+        val navigationSuiteType = if (tabletUi) {
+            NavigationSuiteType.NavigationRail
+        } else {
+            NavigationSuiteType.NavigationBar
+        }
+        NavigationSuiteScaffold(
+            navigationSuiteType = navigationSuiteType,
+            state = navigationSuiteState,
+            navigationSuiteColors = NavigationSuiteDefaults.colors(
+                navigationRailContainerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp),
+            ),
+            navigationItemVerticalArrangement = Arrangement.Center,
+            navigationItems = {
+                TABS.fastForEach { NavigationSuiteItem(it, tabNavigator, navigationSuiteType) }
+            },
+        ) {
+            HomeTabs(tabNavigator = tabNavigator, reduceMotion = reduceMotion)
+        }
+    } else {
+        val dockInsets = if (tabletUi) {
+            NavigationDockInsets(start = 104.dp)
+        } else {
+            NavigationDockInsets(bottom = 96.dp)
+        }
+
+        Box(modifier = Modifier.fillMaxSize()) {
+            CompositionLocalProvider(LocalNavigationDockInsets provides dockInsets) {
+                HomeTabs(tabNavigator = tabNavigator, reduceMotion = reduceMotion)
+            }
+
+            FloatingNavigationDock(
+                tabs = TABS,
+                selectedTab = tabNavigator.current,
+                onSelect = { tab ->
+                    if (tabNavigator.current != tab) {
+                        tabNavigator.replaceAll(tab)
+                    } else {
+                        resultEventBus.sendResult(
+                            resultKey = tab.reselectEventKey,
+                            result = Unit,
+                        )
                     }
                 },
-            ),
-            transitionSpec = { spec },
-            popTransitionSpec = { spec },
-            predictivePopTransitionSpec = { spec },
-            entryProvider = entryProvider {
-                entry<TopLevelRoute.Library> {
-                    LibraryTab()
-                }
-
-                entry<TopLevelRoute.Updates> {
-                    UpdatesTab()
-                }
-
-                entry<TopLevelRoute.History> {
-                    HistoryTab()
-                }
-
-                entry<TopLevelRoute.Browse> {
-                    BrowseTab()
-                }
-
-                entry<TopLevelRoute.More> {
-                    MoreTab()
-                }
-            },
-        )
+                visible = dockVisible && dockEntered,
+                tablet = tabletUi,
+                badge = { tab -> tabBadge(tab)?.invoke() },
+                modifier = if (tabletUi) {
+                    Modifier.align(Alignment.CenterStart)
+                } else {
+                    Modifier.align(Alignment.BottomCenter)
+                },
+            )
+        }
     }
 
     ResultEffect<TabEvent> {
@@ -228,6 +255,53 @@ fun HomeScreen() {
             navigator.push(DownloadQueueRoute)
         }
     }
+}
+
+@Composable
+private fun HomeTabs(
+    tabNavigator: Navigator,
+    reduceMotion: Boolean,
+) {
+    val tabTransition = if (reduceMotion) {
+        EnterTransition.None togetherWith ExitTransition.None
+    } else {
+        spec
+    }
+    val tabStateHolder = rememberSaveableStateHolder()
+    NavigatorDisplay(
+        navigator = tabNavigator,
+        entryDecorators = listOf(
+            remember(tabStateHolder) {
+                NavEntryDecorator { entry ->
+                    tabStateHolder.SaveableStateProvider(entry.contentKey) { entry.Content() }
+                }
+            },
+        ),
+        transitionSpec = { tabTransition },
+        popTransitionSpec = { tabTransition },
+        predictivePopTransitionSpec = { tabTransition },
+        entryProvider = entryProvider {
+            entry<TopLevelRoute.Library> {
+                LibraryTab()
+            }
+
+            entry<TopLevelRoute.Updates> {
+                UpdatesTab()
+            }
+
+            entry<TopLevelRoute.History> {
+                HistoryTab()
+            }
+
+            entry<TopLevelRoute.Browse> {
+                BrowseTab()
+            }
+
+            entry<TopLevelRoute.More> {
+                MoreTab()
+            }
+        },
+    )
 }
 
 @Composable

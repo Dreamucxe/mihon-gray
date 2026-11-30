@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Mihon</string>
+    <string name="app_name" translatable="false">Mihon Gray</string>
 
     <!-- Generic strings -->
     <string name="on">On</string>
@@ -251,6 +251,10 @@
     <string name="time_24_hours">24-hour</string>
     <string name="time_12_hours">12-hour</string>
     <string name="pref_display_images_description">Render images in manga descriptions</string>
+    <string name="pref_classic_design">Classic design</string>
+    <string name="pref_classic_design_summary">Turn off the Gray redesign and restore the original Mihon layout, navigation, and colors</string>
+    <string name="pref_reduce_motion">Reduce motion</string>
+    <string name="pref_reduce_motion_summary">Minimize decorative animations and transitions</string>
 
     <string name="pref_manage_notifications">Manage notifications</string>
     <string name="pref_app_language">App language</string>

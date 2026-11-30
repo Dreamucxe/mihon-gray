@@ -64,6 +64,9 @@ data object SettingsAppearanceScreen : SearchableSettings {
         val amoledPref = uiPreferences.themeDarkAmoled
         val amoled by amoledPref.collectAsState()
 
+        val classicDesignPref = uiPreferences.classicDesign
+        val reduceMotionPref = uiPreferences.reduceMotion
+
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_theme),
             preferenceItems = listOf(
@@ -94,6 +97,16 @@ data object SettingsAppearanceScreen : SearchableSettings {
                         (context as? Activity)?.let { ActivityCompat.recreate(it) }
                         true
                     },
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = classicDesignPref,
+                    title = stringResource(MR.strings.pref_classic_design),
+                    subtitle = stringResource(MR.strings.pref_classic_design_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = reduceMotionPref,
+                    title = stringResource(MR.strings.pref_reduce_motion),
+                    subtitle = stringResource(MR.strings.pref_reduce_motion_summary),
                 ),
             ),
         )

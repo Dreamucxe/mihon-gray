@@ -39,6 +39,16 @@ class UiPreferences(
 
     val themeDarkAmoled: Preference<Boolean> = preferenceStore.getBoolean("pref_theme_dark_amoled_key", false)
 
+    /**
+     * Turns the Gray redesign off and restores the upstream Mihon layout and palette.
+     */
+    val classicDesign: Preference<Boolean> = preferenceStore.getBoolean("pref_gray_classic_design", false)
+
+    /**
+     * Minimizes decorative motion while keeping the redesign enabled.
+     */
+    val reduceMotion: Preference<Boolean> = preferenceStore.getBoolean("pref_gray_reduce_motion", false)
+
     val relativeTime: Preference<Boolean> = preferenceStore.getBoolean("relative_time_v2", true)
 
     val dateFormat: Preference<String> = preferenceStore.getString("app_date_format", "")

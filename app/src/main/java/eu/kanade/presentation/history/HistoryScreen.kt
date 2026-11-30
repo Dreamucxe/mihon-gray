@@ -23,6 +23,8 @@ import eu.kanade.presentation.history.components.HistoryItem
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.presentation.util.rememberIs24HourSystem
 import eu.kanade.tachiyomi.ui.history.HistoryViewModel
+import eu.kanade.presentation.theme.LocalClassicDesign
+import eu.kanade.presentation.theme.LocalReduceMotion
 import kotlinx.datetime.LocalDate
 import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
@@ -131,14 +133,15 @@ private fun HistoryScreenContent(
             when (item) {
                 is HistoryUiModel.Header -> {
                     ListGroupHeader(
-                        modifier = Modifier.animateItem(),
+                        modifier = if (LocalReduceMotion.current || LocalClassicDesign.current) Modifier else Modifier.animateItem(),
                         text = relativeDateText(item.date),
+                        classic = LocalClassicDesign.current,
                     )
                 }
                 is HistoryUiModel.Item -> {
                     val value = item.item
                     HistoryItem(
-                        modifier = Modifier.animateItem(),
+                        modifier = if (LocalReduceMotion.current || LocalClassicDesign.current) Modifier else Modifier.animateItem(),
                         history = value,
                         timeFormatter = timeFormatter,
                         onClickCover = { onClickCover(value) },

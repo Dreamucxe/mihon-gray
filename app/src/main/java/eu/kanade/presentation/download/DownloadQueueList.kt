@@ -47,6 +47,7 @@ import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.download.DownloadQueueSection
+import eu.kanade.presentation.theme.LocalClassicDesign
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -289,6 +290,7 @@ private fun ReorderableCollectionItemScope.DownloadQueueHeader(
             ListGroupHeader(
                 text = "${section.name} (${section.downloads.size})",
                 modifier = Modifier.weight(1f),
+                classic = LocalClassicDesign.current,
             )
             DragHandle(onDragStarted = onDragStarted, onDragStopped = onDragStopped)
         }

@@ -23,6 +23,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.components.LocalNavigationDockInsets
+import tachiyomi.presentation.core.components.NavigationDockInsets
 
 @Composable
 fun Scaffold(
@@ -42,6 +44,7 @@ fun Scaffold(
 ) {
     var fabHeight by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
+    val dockInsets = LocalNavigationDockInsets.current
 
     androidx.compose.material3.Scaffold(
         modifier = modifier.nestedScroll(topBarScrollBehavior.nestedScrollConnection),
@@ -58,10 +61,14 @@ fun Scaffold(
         contentColor = contentColor,
         contentWindowInsets = contentWindowInsets,
     ) { contentPadding ->
-        val paddingValues = remember(contentPadding) {
-            FabAwarePaddingValues(contentPadding) {
-                if (fabHeight == 0) 0.dp else with(density) { fabHeight.toDp() } + FabSpacing
-            }
+        val paddingValues = remember(contentPadding, dockInsets) {
+            FabAwarePaddingValues(
+                base = contentPadding,
+                extraBottom = {
+                    if (fabHeight == 0) 0.dp else with(density) { fabHeight.toDp() } + FabSpacing
+                },
+                dockInsets = dockInsets,
+            )
         }
         content(paddingValues)
     }
@@ -70,15 +77,19 @@ fun Scaffold(
 private class FabAwarePaddingValues(
     private val base: PaddingValues,
     private val extraBottom: () -> Dp,
+    private val dockInsets: NavigationDockInsets,
 ) : PaddingValues {
     override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp =
-        base.calculateLeftPadding(layoutDirection)
+        base.calculateLeftPadding(layoutDirection) +
+            if (layoutDirection == LayoutDirection.Ltr) dockInsets.start else 0.dp
 
     override fun calculateTopPadding(): Dp = base.calculateTopPadding()
 
     override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp =
-        base.calculateRightPadding(layoutDirection)
+        base.calculateRightPadding(layoutDirection) +
+            if (layoutDirection == LayoutDirection.Rtl) dockInsets.start else 0.dp
 
-    override fun calculateBottomPadding(): Dp = base.calculateBottomPadding() + extraBottom()
+    override fun calculateBottomPadding(): Dp =
+        base.calculateBottomPadding() + extraBottom() + dockInsets.bottom
 }
 private val FabSpacing = 16.dp

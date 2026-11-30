@@ -65,6 +65,12 @@ fun LibraryTab() {
     val settingsViewModel = metroViewModel<LibrarySettingsViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
 
+    val toolbarTitle = state.getToolbarTitle(
+        defaultTitle = stringResource(MR.strings.label_library),
+        defaultCategoryTitle = stringResource(MR.strings.label_default),
+        page = state.coercedActiveCategoryIndex,
+    )
+
     val snackbarHostState = remember { SnackbarHostState() }
 
     val onClickRefresh: suspend (Category?) -> Boolean = { category ->
@@ -82,15 +88,10 @@ fun LibraryTab() {
 
     Scaffold(
         topBar = { scrollBehavior ->
-            val title = state.getToolbarTitle(
-                defaultTitle = stringResource(MR.strings.label_library),
-                defaultCategoryTitle = stringResource(MR.strings.label_default),
-                page = state.coercedActiveCategoryIndex,
-            )
             LibraryToolbar(
                 hasActiveFilters = state.hasActiveFilters,
                 selectedCount = state.selection.size,
-                title = title,
+                title = toolbarTitle,
                 onClickUnselectAll = viewModel::clearSelection,
                 onClickSelectAll = viewModel::selectAll,
                 onClickInvertSelection = viewModel::invertSelection,
@@ -154,6 +155,7 @@ fun LibraryTab() {
             else -> {
                 LibraryContent(
                     categories = state.displayedCategories,
+                    title = toolbarTitle,
                     searchQuery = state.searchQuery,
                     selection = state.selection,
                     contentPadding = contentPadding,

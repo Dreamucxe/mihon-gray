@@ -16,6 +16,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import eu.kanade.core.preference.PreferenceMutableState
+import eu.kanade.presentation.theme.LocalClassicDesign
+import eu.kanade.presentation.theme.LocalReduceMotion
 import eu.kanade.tachiyomi.ui.library.LibraryItem
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -28,6 +30,7 @@ import kotlin.time.Duration.Companion.seconds
 @Composable
 fun LibraryContent(
     categories: List<Category>,
+    title: LibraryToolbarTitle,
     searchQuery: String?,
     selection: Set<Long>,
     contentPadding: PaddingValues,
@@ -54,6 +57,11 @@ fun LibraryContent(
         ),
     ) {
         val pagerState = rememberPagerState(currentPage) { categories.size }
+        val reduceMotion = LocalReduceMotion.current
+
+        if (!LocalClassicDesign.current) {
+            LibraryHeader(title = title)
+        }
 
         val scope = rememberCoroutineScope()
         var isRefreshing by remember(pagerState.currentPage) { mutableStateOf(false) }
@@ -70,7 +78,11 @@ fun LibraryContent(
                 getItemCountForCategory = getItemCountForCategory,
                 onTabItemClick = {
                     scope.launch {
-                        pagerState.animateScrollToPage(it)
+                        if (reduceMotion) {
+                            pagerState.scrollToPage(it)
+                        } else {
+                            pagerState.animateScrollToPage(it)
+                        }
                     }
                 },
             )

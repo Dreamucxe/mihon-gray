@@ -1,7 +1,10 @@
 package eu.kanade.presentation.library.components
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -11,6 +14,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -36,7 +41,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.components.pressScale
 import eu.kanade.presentation.manga.components.MangaCover
+import eu.kanade.presentation.theme.LocalClassicDesign
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.roundedfilled.PlayArrow
 import tachiyomi.i18n.MR
@@ -46,8 +53,11 @@ import tachiyomi.presentation.core.util.selectedBackground
 import tachiyomi.domain.manga.model.MangaCover as MangaCoverModel
 
 object CommonMangaItemDefaults {
-    val GridHorizontalSpacer = 4.dp
-    val GridVerticalSpacer = 4.dp
+    val GridHorizontalSpacer: Dp
+        @Composable get() = if (LocalClassicDesign.current) 4.dp else 8.dp
+
+    val GridVerticalSpacer: Dp
+        @Composable get() = if (LocalClassicDesign.current) 4.dp else 8.dp
 
     @Suppress("ConstPropertyName")
     const val BrowseFavoriteCoverAlpha = 0.34f
@@ -79,8 +89,10 @@ fun MangaCompactGridItem(
     coverAlpha: Float = 1f,
     coverBadgeStart: @Composable (RowScope.() -> Unit)? = null,
     coverBadgeEnd: @Composable (RowScope.() -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
     GridItemSelectable(
+        modifier = modifier,
         isSelected = isSelected,
         onClick = onClick,
         onLongClick = onLongClick,
@@ -127,7 +139,12 @@ private fun BoxScope.CoverTextOverlay(
 ) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(bottomStart = 4.dp, bottomEnd = 4.dp))
+            .clip(
+                RoundedCornerShape(
+                    bottomStart = if (LocalClassicDesign.current) 4.dp else 12.dp,
+                    bottomEnd = if (LocalClassicDesign.current) 4.dp else 12.dp,
+                ),
+            )
             .background(
                 Brush.verticalGradient(
                     0f to Color.Transparent,
@@ -185,8 +202,10 @@ fun MangaComfortableGridItem(
     coverBadgeStart: (@Composable RowScope.() -> Unit)? = null,
     coverBadgeEnd: (@Composable RowScope.() -> Unit)? = null,
     onClickContinueReading: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
     GridItemSelectable(
+        modifier = modifier,
         isSelected = isSelected,
         onClick = onClick,
         onLongClick = onLongClick,
@@ -296,16 +315,47 @@ private fun GridItemSelectable(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    Box(
-        modifier = modifier
-            .clip(MaterialTheme.shapes.small)
+    val classicDesign = LocalClassicDesign.current
+    val shape = if (classicDesign) MaterialTheme.shapes.small else MaterialTheme.shapes.medium
+    val interactionSource = remember { MutableInteractionSource() }
+    val itemModifier = if (classicDesign) {
+        modifier
+            .clip(shape)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick,
             )
             .selectedOutline(isSelected = isSelected, color = MaterialTheme.colorScheme.secondary)
-            .padding(4.dp),
-    ) {
+            .padding(4.dp)
+    } else {
+        modifier
+            .pressScale(interactionSource, pressedScale = 0.96f)
+            .clip(shape)
+            .background(
+                if (isSelected) {
+                    MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.55f)
+                },
+            )
+            .border(
+                width = if (isSelected) 2.dp else 1.dp,
+                color = if (isSelected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                },
+                shape = shape,
+            )
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClick = onClick,
+                onLongClick = onLongClick,
+            )
+            .padding(6.dp)
+    }
+    Box(modifier = itemModifier) {
         val contentColor = if (isSelected) {
             MaterialTheme.colorScheme.onSecondary
         } else {
@@ -338,32 +388,72 @@ fun MangaListItem(
     isSelected: Boolean = false,
     coverAlpha: Float = 1f,
     onClickContinueReading: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = Modifier
+    val classicDesign = LocalClassicDesign.current
+    val shape = MaterialTheme.shapes.large
+    val interactionSource = remember { MutableInteractionSource() }
+    val rowModifier = if (classicDesign) {
+        modifier
             .selectedBackground(isSelected)
             .height(56.dp)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick,
             )
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+    } else {
+        modifier
+            .padding(horizontal = 12.dp, vertical = 3.dp)
+            .pressScale(interactionSource, pressedScale = 0.98f)
+            .clip(shape)
+            .background(
+                if (isSelected) {
+                    MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.55f)
+                },
+            )
+            .border(
+                width = if (isSelected) 2.dp else 1.dp,
+                color = if (isSelected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                },
+                shape = shape,
+            )
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClick = onClick,
+                onLongClick = onLongClick,
+            )
+            .heightIn(min = 72.dp)
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+    }
+    Row(
+        modifier = rowModifier,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         MangaCover.Square(
             modifier = Modifier
-                .fillMaxHeight()
+                .then(if (classicDesign) Modifier.fillMaxHeight() else Modifier.height(56.dp))
                 .alpha(coverAlpha),
             data = coverData,
         )
         Text(
             text = title,
             modifier = Modifier
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = if (classicDesign) 16.dp else 14.dp)
                 .weight(1f),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.bodyMedium,
+            style = if (classicDesign) {
+                MaterialTheme.typography.bodyMedium
+            } else {
+                MaterialTheme.typography.titleMedium
+            },
         )
         BadgeGroup(content = badge)
         if (onClickContinueReading != null) {
