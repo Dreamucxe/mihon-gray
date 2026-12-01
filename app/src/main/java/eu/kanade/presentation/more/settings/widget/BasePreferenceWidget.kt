@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,13 +28,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.more.settings.LocalPreferenceHighlighted
 import eu.kanade.presentation.more.settings.LocalPreferenceMinHeight
+import eu.kanade.presentation.theme.glass.GlassChevron
+import eu.kanade.presentation.theme.glass.glassIconContainer
 import kotlinx.coroutines.delay
+import tachiyomi.presentation.core.theme.LocalLiquidGlass
 import kotlin.time.Duration.Companion.seconds
 
 @Composable
@@ -48,6 +54,7 @@ internal fun BasePreferenceWidget(
     val contentAlpha = if (enabled) 1f else DisabledAlpha
     val highlighted = LocalPreferenceHighlighted.current
     val minHeight = LocalPreferenceMinHeight.current
+    val glass = LocalLiquidGlass.current
     Row(
         modifier = modifier
             .highlightBackground(highlighted)
@@ -59,8 +66,19 @@ internal fun BasePreferenceWidget(
         if (icon != null) {
             Box(
                 modifier = Modifier
-                    .padding(start = PrefsHorizontalPadding, end = 8.dp)
+                    .padding(start = PrefsHorizontalPadding, end = 12.dp)
+                    .then(
+                        if (glass) {
+                            Modifier
+                                .size(30.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(glassIconContainer())
+                        } else {
+                            Modifier
+                        },
+                    )
                     .alpha(contentAlpha),
+                contentAlignment = Alignment.Center,
                 content = { icon() },
             )
         }
@@ -76,7 +94,11 @@ internal fun BasePreferenceWidget(
                     text = title,
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 2,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = if (glass) {
+                        MaterialTheme.typography.bodyLarge
+                    } else {
+                        MaterialTheme.typography.titleLarge
+                    },
                     fontSize = TitleFontSize,
                 )
             }
@@ -87,6 +109,10 @@ internal fun BasePreferenceWidget(
                 modifier = Modifier.padding(end = PrefsHorizontalPadding),
                 content = { widget() },
             )
+        } else if (glass && onClick != null) {
+            Box(modifier = Modifier.padding(end = 14.dp)) {
+                GlassChevron()
+            }
         }
     }
 }
@@ -127,6 +153,6 @@ internal fun Modifier.highlightBackground(highlighted: Boolean): Modifier {
 
 internal val TrailingWidgetBuffer = 16.dp
 internal val PrefsHorizontalPadding = 16.dp
-internal val PrefsVerticalPadding = 16.dp
-internal val TitleFontSize = 16.sp
+internal val PrefsVerticalPadding = 13.dp
+internal val TitleFontSize = 17.sp
 internal val DisabledAlpha = 0.38f

@@ -7,9 +7,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import eu.kanade.tachiyomi.ui.library.LibraryItem
-import eu.kanade.presentation.theme.LocalReduceMotion
 import eu.kanade.presentation.theme.LocalClassicDesign
+import eu.kanade.presentation.theme.LocalReduceMotion
+import eu.kanade.tachiyomi.ui.library.LibraryItem
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.manga.model.MangaCover
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
@@ -47,7 +47,13 @@ internal fun LibraryList(
         ) { libraryItem ->
             val manga = libraryItem.libraryManga.manga
             MangaListItem(
-                modifier = if (LocalReduceMotion.current || LocalClassicDesign.current) Modifier else Modifier.animateItem(),
+                modifier = if (LocalReduceMotion.current ||
+                    LocalClassicDesign.current
+                ) {
+                    Modifier
+                } else {
+                    Modifier.animateItem()
+                },
                 isSelected = manga.id in selection,
                 title = manga.title,
                 coverData = MangaCover(

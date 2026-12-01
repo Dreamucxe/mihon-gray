@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -32,6 +33,8 @@ import eu.kanade.presentation.components.pressScale
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.theme.LocalClassicDesign
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
+import eu.kanade.presentation.theme.glass.glassGroupTint
+import eu.kanade.presentation.theme.glass.glassRimBrush
 import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.tachiyomi.util.lang.toTimestampString
 import mihon.icons.materialsymbols.MaterialSymbols
@@ -41,6 +44,7 @@ import tachiyomi.domain.history.model.HistoryWithRelations
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.LocalLiquidGlass
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -57,7 +61,8 @@ fun HistoryItem(
     modifier: Modifier = Modifier,
 ) {
     val classicDesign = LocalClassicDesign.current
-    val shape = MaterialTheme.shapes.large
+    val glass = LocalLiquidGlass.current
+    val shape = if (glass) RoundedCornerShape(18.dp) else MaterialTheme.shapes.large
     val interactionSource = remember { MutableInteractionSource() }
     val rowModifier = if (classicDesign) {
         modifier
@@ -69,14 +74,22 @@ fun HistoryItem(
             )
     } else {
         modifier
-            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .padding(horizontal = 12.dp, vertical = 3.dp)
             .pressScale(interactionSource, pressedScale = 0.98f)
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.7f))
-            .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                shape = shape,
+            .background(
+                if (glass) glassGroupTint() else MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.7f),
+            )
+            .then(
+                if (glass) {
+                    Modifier.border(1.dp, glassRimBrush(), shape)
+                } else {
+                    Modifier.border(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                        shape,
+                    )
+                },
             )
             .clickable(
                 interactionSource = interactionSource,

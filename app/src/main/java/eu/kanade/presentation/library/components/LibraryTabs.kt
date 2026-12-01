@@ -13,8 +13,10 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.category.visualName
 import eu.kanade.presentation.components.AnimatedFilterChip
 import eu.kanade.presentation.theme.LocalClassicDesign
+import eu.kanade.presentation.theme.glass.GlassChip
 import tachiyomi.domain.category.model.Category
 import tachiyomi.presentation.core.components.material.TabText
+import tachiyomi.presentation.core.theme.LocalLiquidGlass
 
 @Composable
 internal fun LibraryTabs(
@@ -44,20 +46,35 @@ internal fun LibraryTabs(
             }
         }
     } else {
+        val glass = LocalLiquidGlass.current
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+            contentPadding = PaddingValues(
+                start = 20.dp,
+                end = 20.dp,
+                top = if (glass) 2.dp else 4.dp,
+                bottom = if (glass) 10.dp else 4.dp,
+            ),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             itemsIndexed(
                 items = categories,
                 key = { _, category -> category.id },
             ) { index, category ->
-                AnimatedFilterChip(
-                    text = category.visualName,
-                    selected = currentPageIndex == index,
-                    badgeCount = getItemCountForCategory(category),
-                    onClick = { onTabItemClick(index) },
-                )
+                if (glass) {
+                    GlassChip(
+                        text = category.visualName,
+                        selected = currentPageIndex == index,
+                        badgeCount = getItemCountForCategory(category),
+                        onClick = { onTabItemClick(index) },
+                    )
+                } else {
+                    AnimatedFilterChip(
+                        text = category.visualName,
+                        selected = currentPageIndex == index,
+                        badgeCount = getItemCountForCategory(category),
+                        onClick = { onTabItemClick(index) },
+                    )
+                }
             }
         }
     }

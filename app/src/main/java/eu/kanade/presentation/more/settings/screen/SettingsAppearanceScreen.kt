@@ -65,6 +65,8 @@ data object SettingsAppearanceScreen : SearchableSettings {
         val amoled by amoledPref.collectAsState()
 
         val classicDesignPref = uiPreferences.classicDesign
+        val classicDesign by classicDesignPref.collectAsState()
+        val liquidGlassPref = uiPreferences.liquidGlass
         val reduceMotionPref = uiPreferences.reduceMotion
 
         return Preference.PreferenceGroup(
@@ -102,6 +104,12 @@ data object SettingsAppearanceScreen : SearchableSettings {
                     preference = classicDesignPref,
                     title = stringResource(MR.strings.pref_classic_design),
                     subtitle = stringResource(MR.strings.pref_classic_design_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = liquidGlassPref,
+                    title = stringResource(MR.strings.pref_liquid_glass),
+                    subtitle = stringResource(MR.strings.pref_liquid_glass_summary),
+                    visible = !classicDesign,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = reduceMotionPref,

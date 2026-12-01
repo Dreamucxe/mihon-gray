@@ -10,6 +10,24 @@ The format is a modified version of [Keep a Changelog](https://keepachangelog.co
 - `Fixed` - for any bug fixes.
 - `Other` - for technical stuff.
 
+## [v0.23.0-gray] - 2026-12-01
+### Added
+- Liquid Glass redesign across every major surface: floating top bars, the navigation dock and its draggable lens, library cards and category chips, manga details, chapter rows, history, updates, settings, dialogs, sheets and More.
+- iOS-style switches, checkboxes, radio buttons, disclosure chevrons, grouped inset cards and section labels.
+- Backdrop blur, lens refraction, vibrancy, specular rims and soft shadows on API 33+, with a blur/vibrancy fallback on API 31–32 and a translucent rim fallback below 31.
+- A profile card in More, a 3-column library grid with unread glass badges, and 34sp large titles that collapse into the glass top bar.
+- `Settings → Appearance → Liquid Glass` toggle. Turning it off returns to the Gray Material 3 design; `Classic design` still restores upstream Mihon.
+
+### Changed
+- Bump the app to `0.23.0-gray` (versionCode 41).
+- Default theme palette is now the graphite-and-electric-blue Glass scheme, with a light variant that follows the system theme.
+- Floating dock drag now stretches with velocity, switches tabs live, ticks with haptics and settles on a spring.
+- Settings rows use 17sp titles, 30dp icon tiles and full-row toggling for switches and checkboxes.
+
+### Improved
+- Real backdrop refraction is limited to the dock, lens, top bars, sheets and dialogs; long lists and cards use cheaper translucent surfaces to keep scrolling smooth.
+- All custom controls keep 48dp touch targets, content descriptions, and reduced-motion and reduced-transparency fallbacks.
+
 ## [Unreleased]
 ### Added
 - Add experimental high quality reader renderer (Settings → Advanced → Use high quality renderer) with better image scaling, page transition animations, dual page view and display cutout handling ([@wwww-wwww](https://github.com/wwww-wwww)) ([#3388](https://github.com/mihonapp/mihon/pull/3388))

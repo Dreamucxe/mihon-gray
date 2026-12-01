@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.presentation.theme.colorscheme.BaseColorScheme
 import eu.kanade.presentation.theme.colorscheme.CatppuccinColorScheme
+import eu.kanade.presentation.theme.colorscheme.GrayGlassColorScheme
 import eu.kanade.presentation.theme.colorscheme.GreenAppleColorScheme
 import eu.kanade.presentation.theme.colorscheme.LavenderColorScheme
 import eu.kanade.presentation.theme.colorscheme.LegacyTachiyomiColorScheme
@@ -30,8 +31,11 @@ import eu.kanade.presentation.theme.colorscheme.TidalWaveColorScheme
 import eu.kanade.presentation.theme.colorscheme.TokyoNightColorScheme
 import eu.kanade.presentation.theme.colorscheme.YinYangColorScheme
 import eu.kanade.presentation.theme.colorscheme.YotsubaColorScheme
+import eu.kanade.presentation.theme.glass.AmbientBackdropHost
 import mihon.app.di.appGraph
+import tachiyomi.presentation.core.theme.LocalLiquidGlass
 import tachiyomi.presentation.core.util.collectAsState
+import tachiyomi.presentation.core.theme.LocalReduceMotion as CoreLocalReduceMotion
 
 @Composable
 fun TachiyomiTheme(
@@ -42,11 +46,13 @@ fun TachiyomiTheme(
     val context = LocalContext.current
     val uiPreferences = remember { context.appGraph.uiPreferences }
     val classicDesign by uiPreferences.classicDesign.collectAsState()
+    val liquidGlass by uiPreferences.liquidGlass.collectAsState()
     val reduceMotion by uiPreferences.reduceMotion.collectAsState()
     BaseTachiyomiTheme(
         appTheme = appTheme ?: uiPreferences.appTheme.get(),
         isAmoled = amoled ?: uiPreferences.themeDarkAmoled.get(),
         classicDesign = classicDesign,
+        liquidGlass = liquidGlass,
         reduceMotion = reduceMotion,
         content = content,
     )
@@ -66,18 +72,21 @@ private fun BaseTachiyomiTheme(
     appTheme: AppTheme,
     isAmoled: Boolean,
     classicDesign: Boolean = false,
+    liquidGlass: Boolean = true,
     reduceMotion: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val isDark = isSystemInDarkTheme()
-    val colorScheme = remember(appTheme, isDark, isAmoled, classicDesign) {
+    val glass = liquidGlass && !classicDesign
+    val colorScheme = remember(appTheme, isDark, isAmoled, classicDesign, glass) {
         getThemeColorScheme(
             context = context,
             appTheme = appTheme,
             isDark = isDark,
             isAmoled = isAmoled,
             classicDesign = classicDesign,
+            liquidGlass = glass,
         )
     }
     val typography = remember(classicDesign) {
@@ -92,14 +101,21 @@ private fun BaseTachiyomiTheme(
     CompositionLocalProvider(
         LocalClassicDesign provides classicDesign,
         LocalReduceMotion provides reduceMotion,
+        CoreLocalReduceMotion provides reduceMotion,
+        LocalLiquidGlass provides glass,
     ) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme,
             motionScheme = motionScheme,
             shapes = shapes,
             typography = typography,
-            content = content,
-        )
+        ) {
+            if (glass) {
+                AmbientBackdropHost(content = content)
+            } else {
+                content()
+            }
+        }
     }
 }
 
@@ -109,10 +125,12 @@ private fun getThemeColorScheme(
     isDark: Boolean,
     isAmoled: Boolean,
     classicDesign: Boolean,
+    liquidGlass: Boolean,
 ): ColorScheme {
     val colorScheme = when {
         appTheme == AppTheme.MONET -> MonetColorScheme(context)
         classicDesign && appTheme == AppTheme.DEFAULT -> LegacyTachiyomiColorScheme
+        liquidGlass && appTheme == AppTheme.DEFAULT -> GrayGlassColorScheme
         else -> colorSchemes.getOrDefault(appTheme, TachiyomiColorScheme)
     }
     return colorScheme.getColorScheme(

@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
@@ -44,11 +45,14 @@ import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.components.pressScale
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.theme.LocalClassicDesign
+import eu.kanade.presentation.theme.glass.glassGroupTint
+import eu.kanade.presentation.theme.glass.glassRimBrush
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.roundedfilled.PlayArrow
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.BadgeGroup
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.LocalLiquidGlass
 import tachiyomi.presentation.core.util.selectedBackground
 import tachiyomi.domain.manga.model.MangaCover as MangaCoverModel
 
@@ -141,8 +145,8 @@ private fun BoxScope.CoverTextOverlay(
         modifier = Modifier
             .clip(
                 RoundedCornerShape(
-                    bottomStart = if (LocalClassicDesign.current) 4.dp else 12.dp,
-                    bottomEnd = if (LocalClassicDesign.current) 4.dp else 12.dp,
+                    bottomStart = if (LocalClassicDesign.current) 4.dp else 20.dp,
+                    bottomEnd = if (LocalClassicDesign.current) 4.dp else 20.dp,
                 ),
             )
             .background(
@@ -236,7 +240,12 @@ fun MangaComfortableGridItem(
                 },
             )
             GridItemTitle(
-                modifier = Modifier.padding(4.dp),
+                modifier = Modifier.padding(
+                    start = if (LocalLiquidGlass.current) 2.dp else 4.dp,
+                    end = if (LocalLiquidGlass.current) 2.dp else 4.dp,
+                    top = if (LocalLiquidGlass.current) 8.dp else 4.dp,
+                    bottom = if (LocalLiquidGlass.current) 4.dp else 4.dp,
+                ),
                 title = title,
                 style = MaterialTheme.typography.titleSmall,
                 minLines = 2,
@@ -257,10 +266,24 @@ private fun MangaGridCover(
     badgesEnd: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable (BoxScope.() -> Unit)? = null,
 ) {
+    val glass = LocalLiquidGlass.current
+    val coverShape = RoundedCornerShape(20.dp)
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .aspectRatio(MangaCover.Book.ratio),
+            .aspectRatio(MangaCover.Book.ratio)
+            .then(
+                if (glass) {
+                    Modifier.shadow(
+                        elevation = 12.dp,
+                        shape = coverShape,
+                        ambientColor = Color.Black.copy(alpha = 0.28f),
+                        spotColor = Color.Black.copy(alpha = 0.34f),
+                    )
+                } else {
+                    Modifier
+                },
+            ),
     ) {
         cover()
         content?.invoke(this)
@@ -316,44 +339,77 @@ private fun GridItemSelectable(
     content: @Composable () -> Unit,
 ) {
     val classicDesign = LocalClassicDesign.current
-    val shape = if (classicDesign) MaterialTheme.shapes.small else MaterialTheme.shapes.medium
+    val glass = LocalLiquidGlass.current
+    val shape = when {
+        classicDesign -> MaterialTheme.shapes.small
+        glass -> RoundedCornerShape(20.dp)
+        else -> MaterialTheme.shapes.medium
+    }
     val interactionSource = remember { MutableInteractionSource() }
-    val itemModifier = if (classicDesign) {
-        modifier
-            .clip(shape)
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = onLongClick,
-            )
-            .selectedOutline(isSelected = isSelected, color = MaterialTheme.colorScheme.secondary)
-            .padding(4.dp)
-    } else {
-        modifier
-            .pressScale(interactionSource, pressedScale = 0.96f)
-            .clip(shape)
-            .background(
-                if (isSelected) {
-                    MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.55f)
-                },
-            )
-            .border(
-                width = if (isSelected) 2.dp else 1.dp,
-                color = if (isSelected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                },
-                shape = shape,
-            )
-            .combinedClickable(
-                interactionSource = interactionSource,
-                indication = LocalIndication.current,
-                onClick = onClick,
-                onLongClick = onLongClick,
-            )
-            .padding(6.dp)
+    val itemModifier = when {
+        classicDesign -> {
+            modifier
+                .clip(shape)
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                )
+                .selectedOutline(isSelected = isSelected, color = MaterialTheme.colorScheme.secondary)
+                .padding(4.dp)
+        }
+        glass -> {
+            modifier
+                .pressScale(interactionSource, pressedScale = 0.96f)
+                .clip(shape)
+                .then(
+                    if (isSelected) {
+                        Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+                    } else {
+                        Modifier
+                    },
+                )
+                .then(
+                    if (isSelected) {
+                        Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape)
+                    } else {
+                        Modifier
+                    },
+                )
+                .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                )
+        }
+        else -> {
+            modifier
+                .pressScale(interactionSource, pressedScale = 0.96f)
+                .clip(shape)
+                .background(
+                    if (isSelected) {
+                        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.55f)
+                    },
+                )
+                .border(
+                    width = if (isSelected) 2.dp else 1.dp,
+                    color = if (isSelected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                    },
+                    shape = shape,
+                )
+                .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                )
+                .padding(6.dp)
+        }
     }
     Box(modifier = itemModifier) {
         val contentColor = if (isSelected) {
@@ -391,46 +447,72 @@ fun MangaListItem(
     modifier: Modifier = Modifier,
 ) {
     val classicDesign = LocalClassicDesign.current
-    val shape = MaterialTheme.shapes.large
+    val glass = LocalLiquidGlass.current
+    val shape = if (glass) RoundedCornerShape(18.dp) else MaterialTheme.shapes.large
     val interactionSource = remember { MutableInteractionSource() }
-    val rowModifier = if (classicDesign) {
-        modifier
-            .selectedBackground(isSelected)
-            .height(56.dp)
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = onLongClick,
-            )
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-    } else {
-        modifier
-            .padding(horizontal = 12.dp, vertical = 3.dp)
-            .pressScale(interactionSource, pressedScale = 0.98f)
-            .clip(shape)
-            .background(
-                if (isSelected) {
-                    MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.55f)
-                },
-            )
-            .border(
-                width = if (isSelected) 2.dp else 1.dp,
-                color = if (isSelected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-                },
-                shape = shape,
-            )
-            .combinedClickable(
-                interactionSource = interactionSource,
-                indication = LocalIndication.current,
-                onClick = onClick,
-                onLongClick = onLongClick,
-            )
-            .heightIn(min = 72.dp)
-            .padding(horizontal = 10.dp, vertical = 8.dp)
+    val rowModifier = when {
+        classicDesign -> {
+            modifier
+                .selectedBackground(isSelected)
+                .height(56.dp)
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                )
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+        }
+        glass -> {
+            modifier
+                .padding(horizontal = 12.dp, vertical = 3.dp)
+                .pressScale(interactionSource, pressedScale = 0.98f)
+                .clip(shape)
+                .background(glassGroupTint())
+                .then(
+                    if (isSelected) {
+                        Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape)
+                    } else {
+                        Modifier.border(1.dp, glassRimBrush(), shape)
+                    },
+                )
+                .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                )
+                .heightIn(min = 72.dp)
+                .padding(horizontal = 10.dp, vertical = 8.dp)
+        }
+        else -> {
+            modifier
+                .padding(horizontal = 12.dp, vertical = 3.dp)
+                .pressScale(interactionSource, pressedScale = 0.98f)
+                .clip(shape)
+                .background(
+                    if (isSelected) {
+                        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.55f)
+                    },
+                )
+                .border(
+                    width = if (isSelected) 2.dp else 1.dp,
+                    color = if (isSelected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                    },
+                    shape = shape,
+                )
+                .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                )
+                .heightIn(min = 72.dp)
+                .padding(horizontal = 10.dp, vertical = 8.dp)
+        }
     }
     Row(
         modifier = rowModifier,

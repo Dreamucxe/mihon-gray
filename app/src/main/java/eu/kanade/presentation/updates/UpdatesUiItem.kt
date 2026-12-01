@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +47,8 @@ import eu.kanade.presentation.manga.components.DotSeparatorText
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.theme.LocalClassicDesign
 import eu.kanade.presentation.theme.LocalReduceMotion
+import eu.kanade.presentation.theme.glass.glassGroupTint
+import eu.kanade.presentation.theme.glass.glassRimBrush
 import eu.kanade.presentation.util.relativeTimeSpanString
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.ui.updates.UpdatesItem
@@ -59,6 +62,7 @@ import tachiyomi.presentation.core.components.ListGroupHeader
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.LocalLiquidGlass
 import tachiyomi.presentation.core.util.selectedBackground
 
 internal fun LazyListScope.updatesLastUpdatedItem(
@@ -146,7 +150,13 @@ internal fun LazyListScope.updatesUiItems(
         when (item) {
             is UpdatesUiModel.Header -> {
                 ListGroupHeader(
-                    modifier = if (LocalReduceMotion.current || LocalClassicDesign.current) Modifier else Modifier.animateItem(),
+                    modifier = if (LocalReduceMotion.current ||
+                        LocalClassicDesign.current
+                    ) {
+                        Modifier
+                    } else {
+                        Modifier.animateItem()
+                    },
                     text = relativeDateText(item.date),
                     classic = LocalClassicDesign.current,
                 )
@@ -154,7 +164,13 @@ internal fun LazyListScope.updatesUiItems(
             is UpdatesUiModel.Item -> {
                 val updatesItem = item.item
                 UpdatesUiItem(
-                    modifier = if (LocalReduceMotion.current || LocalClassicDesign.current) Modifier else Modifier.animateItem(),
+                    modifier = if (LocalReduceMotion.current ||
+                        LocalClassicDesign.current
+                    ) {
+                        Modifier
+                    } else {
+                        Modifier.animateItem()
+                    },
                     update = updatesItem.update,
                     selected = updatesItem.selected,
                     readProgress = updatesItem.update.lastPageRead
@@ -203,7 +219,8 @@ private fun UpdatesUiItem(
     val haptic = LocalHapticFeedback.current
     val textAlpha = if (update.read) DISABLED_ALPHA else 1f
     val classicDesign = LocalClassicDesign.current
-    val shape = MaterialTheme.shapes.large
+    val glass = LocalLiquidGlass.current
+    val shape = if (glass) RoundedCornerShape(18.dp) else MaterialTheme.shapes.large
     val interactionSource = remember { MutableInteractionSource() }
 
     val rowModifier = if (classicDesign) {
@@ -220,24 +237,28 @@ private fun UpdatesUiItem(
             .padding(horizontal = MaterialTheme.padding.medium)
     } else {
         modifier
-            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .padding(horizontal = 12.dp, vertical = 3.dp)
             .pressScale(interactionSource, pressedScale = 0.98f)
             .clip(shape)
             .background(
                 if (selected) {
-                    MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                } else if (glass) {
+                    glassGroupTint()
                 } else {
                     MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.7f)
                 },
             )
-            .border(
-                width = if (selected) 2.dp else 1.dp,
-                color = if (selected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+            .then(
+                when {
+                    selected -> Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape)
+                    glass -> Modifier.border(1.dp, glassRimBrush(), shape)
+                    else -> Modifier.border(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                        shape,
+                    )
                 },
-                shape = shape,
             )
             .combinedClickable(
                 interactionSource = interactionSource,
@@ -248,7 +269,7 @@ private fun UpdatesUiItem(
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 },
             )
-            .heightIn(min = 76.dp)
+            .heightIn(min = 74.dp)
             .padding(horizontal = 10.dp, vertical = 8.dp)
     }
 

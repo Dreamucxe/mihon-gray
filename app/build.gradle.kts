@@ -37,8 +37,8 @@ android {
     defaultConfig {
         applicationId = "app.mihon.gray"
 
-        versionCode = 40
-        versionName = "0.22.0-gray"
+        versionCode = 41
+        versionName = "0.23.0-gray"
 
         buildConfigField("boolean", "TELEMETRY_INCLUDED", "${Config.includeTelemetry}")
         buildConfigField("boolean", "UPDATER_ENABLED", "${Config.enableUpdater}")
@@ -226,6 +226,7 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.animation)
+    implementation(libs.backdrop)
     implementation(libs.androidx.compose.animationGraphics)
     debugImplementation(libs.androidx.compose.uiTooling)
     implementation(libs.androidx.compose.uiToolingPreview)

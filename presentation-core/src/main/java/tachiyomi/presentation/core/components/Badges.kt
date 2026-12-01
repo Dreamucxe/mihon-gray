@@ -1,9 +1,13 @@
 package tachiyomi.presentation.core.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.Icon
@@ -20,7 +24,9 @@ import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.theme.LocalLiquidGlass
 
 @Composable
 fun BadgeGroup(
@@ -28,9 +34,12 @@ fun BadgeGroup(
     shape: Shape = MaterialTheme.shapes.extraSmall,
     content: @Composable RowScope.() -> Unit,
 ) {
-    Row(modifier = modifier.clip(shape)) {
-        content()
-    }
+    val glass = LocalLiquidGlass.current
+    Row(
+        modifier = if (glass) modifier else modifier.clip(shape),
+        horizontalArrangement = if (glass) Arrangement.spacedBy(4.dp) else Arrangement.Start,
+        content = content,
+    )
 }
 
 @Composable
@@ -41,15 +50,23 @@ fun Badge(
     textColor: Color = MaterialTheme.colorScheme.onSecondary,
     shape: Shape = RectangleShape,
 ) {
+    val glass = LocalLiquidGlass.current
+    val resolvedShape = if (glass) CircleShape else shape
     Text(
         text = text,
         modifier = modifier
-            .clip(shape)
+            .then(if (glass) Modifier.defaultMinSize(minWidth = 20.dp, minHeight = 20.dp) else Modifier)
+            .clip(resolvedShape)
             .background(color)
-            .padding(horizontal = 3.dp, vertical = 1.dp),
+            .then(if (glass) Modifier.border(1.dp, Color.White.copy(alpha = 0.28f), resolvedShape) else Modifier)
+            .padding(
+                horizontal = if (glass) 6.dp else 3.dp,
+                vertical = if (glass) 2.dp else 1.dp,
+            ),
         color = textColor,
         fontWeight = FontWeight.Medium,
         maxLines = 1,
+        textAlign = if (glass) TextAlign.Center else null,
         style = MaterialTheme.typography.bodySmall,
     )
 }
@@ -85,16 +102,24 @@ fun Badge(
         ),
     )
 
+    val glass = LocalLiquidGlass.current
+    val resolvedShape = if (glass) CircleShape else shape
     Text(
         text = text,
         inlineContent = inlineContent,
         modifier = modifier
-            .clip(shape)
+            .then(if (glass) Modifier.defaultMinSize(minWidth = 20.dp, minHeight = 20.dp) else Modifier)
+            .clip(resolvedShape)
             .background(color)
-            .padding(horizontal = 3.dp, vertical = 1.dp),
+            .then(if (glass) Modifier.border(1.dp, Color.White.copy(alpha = 0.28f), resolvedShape) else Modifier)
+            .padding(
+                horizontal = if (glass) 5.dp else 3.dp,
+                vertical = if (glass) 2.dp else 1.dp,
+            ),
         color = iconColor,
         fontWeight = FontWeight.Medium,
         maxLines = 1,
+        textAlign = if (glass) TextAlign.Center else null,
         style = MaterialTheme.typography.bodySmall,
     )
 }

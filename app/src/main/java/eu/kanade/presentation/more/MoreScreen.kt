@@ -39,6 +39,10 @@ import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.theme.LocalClassicDesign
 import eu.kanade.presentation.theme.LocalReduceMotion
+import eu.kanade.presentation.theme.glass.GlassCard
+import eu.kanade.presentation.theme.glass.GlassDivider
+import eu.kanade.presentation.theme.glass.GlassGroup
+import eu.kanade.presentation.theme.glass.GlassSectionLabel
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.more.DownloadQueueState
@@ -59,6 +63,7 @@ import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.LocalLiquidGlass
 
 @Composable
 fun MoreScreen(
@@ -77,6 +82,24 @@ fun MoreScreen(
 ) {
     if (LocalClassicDesign.current) {
         ClassicMoreScreen(
+            downloadQueueStateProvider = downloadQueueStateProvider,
+            downloadedOnly = downloadedOnly,
+            onDownloadedOnlyChange = onDownloadedOnlyChange,
+            incognitoMode = incognitoMode,
+            onIncognitoModeChange = onIncognitoModeChange,
+            onClickDownloadQueue = onClickDownloadQueue,
+            onClickCategories = onClickCategories,
+            onClickStats = onClickStats,
+            onClickDataAndStorage = onClickDataAndStorage,
+            onClickSettings = onClickSettings,
+            onClickSupport = onClickSupport,
+            onClickAbout = onClickAbout,
+        )
+        return
+    }
+
+    if (LocalLiquidGlass.current) {
+        GlassMoreScreen(
             downloadQueueStateProvider = downloadQueueStateProvider,
             downloadedOnly = downloadedOnly,
             onDownloadedOnlyChange = onDownloadedOnlyChange,
@@ -208,6 +231,221 @@ fun MoreScreen(
 
             item {
                 Spacer(modifier = Modifier.height(16.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun GlassMoreScreen(
+    downloadQueueStateProvider: () -> DownloadQueueState,
+    downloadedOnly: Boolean,
+    onDownloadedOnlyChange: (Boolean) -> Unit,
+    incognitoMode: Boolean,
+    onIncognitoModeChange: (Boolean) -> Unit,
+    onClickDownloadQueue: () -> Unit,
+    onClickCategories: () -> Unit,
+    onClickStats: () -> Unit,
+    onClickDataAndStorage: () -> Unit,
+    onClickSettings: () -> Unit,
+    onClickSupport: () -> Unit,
+    onClickAbout: () -> Unit,
+) {
+    val uriHandler = LocalUriHandler.current
+    val downloadQueueState = downloadQueueStateProvider()
+    val downloadQueueSummary = when (downloadQueueState) {
+        DownloadQueueState.Stopped -> null
+        is DownloadQueueState.Paused -> {
+            val pending = downloadQueueState.pending
+            if (pending == 0) {
+                stringResource(MR.strings.paused)
+            } else {
+                "${stringResource(MR.strings.paused)} • ${
+                    pluralStringResource(
+                        MR.plurals.download_queue_summary,
+                        count = pending,
+                        pending,
+                    )
+                }"
+            }
+        }
+        is DownloadQueueState.Downloading -> {
+            val pending = downloadQueueState.pending
+            pluralStringResource(MR.plurals.download_queue_summary, count = pending, pending)
+        }
+    }
+
+    Scaffold { contentPadding ->
+        ScrollbarLazyColumn(contentPadding = contentPadding) {
+            item {
+                GlassProfileCard(
+                    modifier = Modifier.padding(start = 12.dp, top = 6.dp, end = 12.dp, bottom = 8.dp),
+                )
+            }
+
+            item { GlassSectionLabel(stringResource(MR.strings.pref_category_reading)) }
+            item {
+                GlassGroup(modifier = Modifier.padding(horizontal = 12.dp)) {
+                    SwitchPreferenceWidget(
+                        title = stringResource(MR.strings.label_downloaded_only),
+                        subtitle = stringResource(MR.strings.downloaded_only_summary),
+                        icon = MaterialSymbols.Rounded.CloudOff,
+                        checked = downloadedOnly,
+                        onCheckedChanged = onDownloadedOnlyChange,
+                    )
+                    GlassDivider(startPadding = 58.dp)
+                    SwitchPreferenceWidget(
+                        title = stringResource(MR.strings.pref_incognito_mode),
+                        subtitle = stringResource(MR.strings.pref_incognito_mode_summary),
+                        icon = MaterialSymbols.Rounded.Eyeglasses2,
+                        checked = incognitoMode,
+                        onCheckedChanged = onIncognitoModeChange,
+                    )
+                }
+            }
+
+            item { GlassSectionLabel(stringResource(MR.strings.label_library)) }
+            item {
+                GlassGroup(modifier = Modifier.padding(horizontal = 12.dp)) {
+                    TextPreferenceWidget(
+                        title = stringResource(MR.strings.label_download_queue),
+                        subtitle = downloadQueueSummary,
+                        icon = MaterialSymbols.Rounded.Download,
+                        onPreferenceClick = onClickDownloadQueue,
+                    )
+                    GlassDivider(startPadding = 58.dp)
+                    TextPreferenceWidget(
+                        title = stringResource(MR.strings.categories),
+                        icon = MaterialSymbols.AutoMirroredRounded.Label,
+                        onPreferenceClick = onClickCategories,
+                    )
+                    GlassDivider(startPadding = 58.dp)
+                    TextPreferenceWidget(
+                        title = stringResource(MR.strings.label_stats),
+                        icon = MaterialSymbols.Rounded.QueryStats,
+                        onPreferenceClick = onClickStats,
+                    )
+                    GlassDivider(startPadding = 58.dp)
+                    TextPreferenceWidget(
+                        title = stringResource(MR.strings.label_data_storage),
+                        icon = MaterialSymbols.Rounded.Storage,
+                        onPreferenceClick = onClickDataAndStorage,
+                    )
+                }
+            }
+
+            item { GlassSectionLabel(stringResource(MR.strings.pref_category_general)) }
+            item {
+                GlassGroup(modifier = Modifier.padding(horizontal = 12.dp)) {
+                    TextPreferenceWidget(
+                        title = stringResource(MR.strings.label_settings),
+                        icon = MaterialSymbols.Rounded.Settings,
+                        onPreferenceClick = onClickSettings,
+                    )
+                    GlassDivider(startPadding = 58.dp)
+                    TextPreferenceWidget(
+                        title = stringResource(MR.strings.label_support_us),
+                        icon = MaterialSymbols.RoundedFilled.VolunteerActivism,
+                        onPreferenceClick = onClickSupport,
+                    )
+                    GlassDivider(startPadding = 58.dp)
+                    TextPreferenceWidget(
+                        title = stringResource(MR.strings.pref_category_about),
+                        icon = MaterialSymbols.Rounded.Info,
+                        onPreferenceClick = onClickAbout,
+                    )
+                    GlassDivider(startPadding = 58.dp)
+                    TextPreferenceWidget(
+                        title = stringResource(MR.strings.label_help),
+                        icon = MaterialSymbols.AutoMirroredRounded.Help,
+                        onPreferenceClick = { uriHandler.openUri(Constants.URL_HELP) },
+                    )
+                }
+            }
+
+            item { Spacer(modifier = Modifier.height(28.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun GlassProfileCard(
+    modifier: Modifier = Modifier,
+) {
+    val reduceMotion = LocalReduceMotion.current
+    val glow = if (reduceMotion) {
+        0.85f
+    } else {
+        val transition = rememberInfiniteTransition(label = "glassProfileGlow")
+        val animatedGlow by transition.animateFloat(
+            initialValue = 0.55f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 4_500, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "glassProfileGlowAlpha",
+        )
+        animatedGlow
+    }
+
+    GlassCard(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+    ) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .offset(x = 42.dp, y = (-56).dp)
+                .size(180.dp)
+                .graphicsLayer {
+                    alpha = glow * 0.55f
+                    scaleX = 0.92f + (glow * 0.08f)
+                    scaleY = 0.92f + (glow * 0.08f)
+                }
+                .background(
+                    brush = Brush.radialGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+                            MaterialTheme.colorScheme.tertiary.copy(alpha = 0.14f),
+                            androidx.compose.ui.graphics.Color.Transparent,
+                        ),
+                    ),
+                    shape = CircleShape,
+                ),
+        )
+        Row(
+            modifier = Modifier.padding(18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                modifier = Modifier.size(62.dp),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                ),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_mihon),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(14.dp),
+                )
+            }
+            Spacer(modifier = Modifier.size(15.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Mihon Gray",
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+                Text(
+                    text = "v${BuildConfig.VERSION_NAME} • Liquid Glass",
+                    modifier = Modifier.padding(top = 2.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

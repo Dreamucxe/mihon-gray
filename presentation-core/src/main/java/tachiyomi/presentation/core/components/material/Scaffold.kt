@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import tachiyomi.presentation.core.components.LocalNavigationDockInsets
 import tachiyomi.presentation.core.components.NavigationDockInsets
+import tachiyomi.presentation.core.theme.LocalLiquidGlass
 
 @Composable
 fun Scaffold(
@@ -37,8 +38,12 @@ fun Scaffold(
     snackbarHost: @Composable () -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
     floatingActionButtonPosition: FabPosition = FabPosition.End,
-    containerColor: Color = MaterialTheme.colorScheme.background,
-    contentColor: Color = contentColorFor(containerColor),
+    containerColor: Color = if (LocalLiquidGlass.current) Color.Transparent else MaterialTheme.colorScheme.background,
+    contentColor: Color = if (containerColor == Color.Transparent) {
+        MaterialTheme.colorScheme.onBackground
+    } else {
+        contentColorFor(containerColor)
+    },
     contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
     content: @Composable (PaddingValues) -> Unit,
 ) {

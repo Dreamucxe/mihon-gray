@@ -42,8 +42,12 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.result.LocalResultEventBus
 import androidx.navigation3.runtime.result.ResultEffect
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import eu.kanade.presentation.theme.LocalClassicDesign
 import eu.kanade.presentation.theme.LocalReduceMotion
+import eu.kanade.presentation.theme.glass.LocalGlassBackdrop
 import eu.kanade.presentation.util.rememberAnimatedVectorPainter
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.browse.BrowseShowExtensionsEvent
@@ -201,10 +205,23 @@ fun HomeScreen() {
         } else {
             NavigationDockInsets(bottom = 96.dp)
         }
+        val ambientBackdrop = LocalGlassBackdrop.current
+        val contentBackdrop = rememberLayerBackdrop()
+        val dockBackdrop = if (ambientBackdrop != null) {
+            rememberCombinedBackdrop(ambientBackdrop, contentBackdrop)
+        } else {
+            contentBackdrop
+        }
 
         Box(modifier = Modifier.fillMaxSize()) {
             CompositionLocalProvider(LocalNavigationDockInsets provides dockInsets) {
-                HomeTabs(tabNavigator = tabNavigator, reduceMotion = reduceMotion)
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .layerBackdrop(contentBackdrop),
+                ) {
+                    HomeTabs(tabNavigator = tabNavigator, reduceMotion = reduceMotion)
+                }
             }
 
             FloatingNavigationDock(
@@ -223,6 +240,7 @@ fun HomeScreen() {
                 visible = dockVisible && dockEntered,
                 tablet = tabletUi,
                 badge = { tab -> tabBadge(tab)?.invoke() },
+                backdrop = dockBackdrop,
                 modifier = if (tabletUi) {
                     Modifier.align(Alignment.CenterStart)
                 } else {

@@ -2,9 +2,16 @@ package eu.kanade.presentation.components
 
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -37,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -51,6 +59,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.theme.glass.GlassIconButton
+import eu.kanade.presentation.theme.glass.GlassRefraction
+import eu.kanade.presentation.theme.glass.GlassSurface
+import eu.kanade.presentation.theme.glass.GlassTokens
+import eu.kanade.presentation.theme.glass.glassTint
 import kotlinx.coroutines.flow.drop
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.ArrowBack
@@ -59,6 +72,7 @@ import mihon.icons.materialsymbols.rounded.MoreVert
 import mihon.icons.materialsymbols.rounded.Search
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.LocalLiquidGlass
 import tachiyomi.presentation.core.util.clearFocusOnSoftKeyboardHide
 import tachiyomi.presentation.core.util.runOnEnterKeyPressed
 import tachiyomi.presentation.core.util.secondaryItemAlpha
@@ -131,6 +145,19 @@ fun AppBar(
 
     scrollBehavior: TopAppBarScrollBehavior? = null,
 ) {
+    if (LocalLiquidGlass.current) {
+        GlassTopBar(
+            modifier = modifier,
+            titleContent = titleContent,
+            navigateUp = navigateUp,
+            navigationIcon = navigationIcon,
+            actions = actions,
+            isActionMode = isActionMode,
+            onCancelActionMode = onCancelActionMode,
+        )
+        return
+    }
+
     Column(
         modifier = modifier,
     ) {
@@ -163,6 +190,74 @@ fun AppBar(
     }
 }
 
+/**
+ * Floating glass top bar. It keeps the 48dp navigation target, sits below the
+ * status bar with a small inset, and lets the ambient field show through.
+ */
+@Composable
+private fun GlassTopBar(
+    modifier: Modifier,
+    titleContent: @Composable () -> Unit,
+    navigateUp: (() -> Unit)?,
+    navigationIcon: ImageVector?,
+    actions: @Composable RowScope.() -> Unit,
+    isActionMode: Boolean,
+    onCancelActionMode: () -> Unit,
+) {
+    val statusBarPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = statusBarPadding),
+    ) {
+        GlassSurface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            shape = GlassTokens.BarShape,
+            tint = if (isActionMode) {
+                MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.45f)
+            } else {
+                glassTint()
+            },
+            refraction = GlassRefraction.Regular,
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 54.dp)
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (isActionMode) {
+                    GlassIconButton(
+                        icon = MaterialSymbols.Rounded.Close,
+                        contentDescription = stringResource(MR.strings.action_cancel),
+                        onClick = onCancelActionMode,
+                    )
+                } else if (navigateUp != null) {
+                    GlassIconButton(
+                        icon = navigationIcon ?: MaterialSymbols.AutoMirroredRounded.ArrowBack,
+                        contentDescription = stringResource(MR.strings.action_bar_up_description),
+                        onClick = navigateUp,
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 10.dp),
+                ) {
+                    titleContent()
+                }
+
+                actions()
+            }
+        }
+    }
+}
+
 @Composable
 fun AppBarTitle(
     title: String?,
@@ -175,12 +270,25 @@ fun AppBarTitle(
                 text = it,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                style = if (LocalLiquidGlass.current) {
+                    MaterialTheme.typography.titleLarge.copy(
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                } else {
+                    MaterialTheme.typography.titleLarge
+                },
             )
         }
         subtitle?.let {
             Text(
                 text = it,
                 style = MaterialTheme.typography.bodyMedium,
+                color = if (LocalLiquidGlass.current) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    LocalContentColor.current
+                },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.basicMarquee(
@@ -208,16 +316,13 @@ fun AppBarActions(
             state = rememberTooltipState(),
             focusable = false,
         ) {
-            IconButton(
+            AppBarActionIcon(
+                icon = it.icon,
+                title = it.title,
                 onClick = it.onClick,
+                tint = it.iconTint ?: LocalContentColor.current,
                 enabled = it.enabled,
-            ) {
-                Icon(
-                    imageVector = it.icon,
-                    tint = it.iconTint ?: LocalContentColor.current,
-                    contentDescription = it.title,
-                )
-            }
+            )
         }
     }
 
@@ -233,14 +338,11 @@ fun AppBarActions(
             state = rememberTooltipState(),
             focusable = false,
         ) {
-            IconButton(
+            AppBarActionIcon(
+                icon = MaterialSymbols.Rounded.MoreVert,
+                title = stringResource(MR.strings.action_menu_overflow_description),
                 onClick = { showMenu = !showMenu },
-            ) {
-                Icon(
-                    MaterialSymbols.Rounded.MoreVert,
-                    contentDescription = stringResource(MR.strings.action_menu_overflow_description),
-                )
-            }
+            )
         }
 
         DropdownMenu(
@@ -256,6 +358,36 @@ fun AppBarActions(
                     text = { Text(it.title, fontWeight = FontWeight.Normal) },
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun AppBarActionIcon(
+    icon: ImageVector,
+    title: String,
+    onClick: () -> Unit,
+    tint: Color = LocalContentColor.current,
+    enabled: Boolean = true,
+) {
+    if (LocalLiquidGlass.current) {
+        GlassIconButton(
+            icon = icon,
+            contentDescription = title,
+            onClick = onClick,
+            tint = tint,
+            enabled = enabled,
+        )
+    } else {
+        IconButton(
+            onClick = onClick,
+            enabled = enabled,
+        ) {
+            Icon(
+                imageVector = icon,
+                tint = tint,
+                contentDescription = title,
+            )
         }
     }
 }
@@ -374,14 +506,11 @@ fun SearchToolbar(
                         state = rememberTooltipState(),
                         focusable = false,
                     ) {
-                        IconButton(
+                        AppBarActionIcon(
+                            icon = MaterialSymbols.Rounded.Search,
+                            title = stringResource(MR.strings.action_search),
                             onClick = onClick,
-                        ) {
-                            Icon(
-                                MaterialSymbols.Rounded.Search,
-                                contentDescription = stringResource(MR.strings.action_search),
-                            )
-                        }
+                        )
                     }
                 } else if (searchQuery.isNotEmpty()) {
                     TooltipBox(
@@ -394,18 +523,15 @@ fun SearchToolbar(
                         state = rememberTooltipState(),
                         focusable = false,
                     ) {
-                        IconButton(
+                        AppBarActionIcon(
+                            icon = MaterialSymbols.Rounded.Close,
+                            title = stringResource(MR.strings.action_reset),
                             onClick = {
                                 searchFieldState.clearText()
                                 onClick()
                                 focusRequester.requestFocus()
                             },
-                        ) {
-                            Icon(
-                                MaterialSymbols.Rounded.Close,
-                                contentDescription = stringResource(MR.strings.action_reset),
-                            )
-                        }
+                        )
                     }
                 }
             }

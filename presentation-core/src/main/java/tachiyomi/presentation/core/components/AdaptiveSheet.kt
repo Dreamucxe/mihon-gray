@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -49,12 +50,15 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
+typealias SheetContainer = @Composable (modifier: Modifier, shape: Shape, content: @Composable () -> Unit) -> Unit
+
 @Composable
 fun AdaptiveSheet(
     isTabletUi: Boolean,
     enableImplicitDismiss: Boolean,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
+    container: SheetContainer? = null,
     content: @Composable () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -84,27 +88,39 @@ fun AdaptiveSheet(
                 .alpha(alpha),
             contentAlignment = Alignment.Center,
         ) {
-            Surface(
-                modifier = Modifier
-                    .requiredWidthIn(max = 460.dp)
-                    .clickable(
-                        interactionSource = null,
-                        indication = null,
-                        onClick = {},
-                    )
-                    .systemBarsPadding()
-                    .padding(vertical = 16.dp)
-                    .then(modifier),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                content = {
+            val sheetModifier = Modifier
+                .requiredWidthIn(max = 460.dp)
+                .clickable(
+                    interactionSource = null,
+                    indication = null,
+                    onClick = {},
+                )
+                .systemBarsPadding()
+                .padding(vertical = 16.dp)
+                .then(modifier)
+            val sheetShape = MaterialTheme.shapes.extraLarge
+            if (container != null) {
+                container(sheetModifier, sheetShape) {
                     BackHandler(
                         enabled = enableImplicitDismiss && remember { derivedStateOf { alpha > 0f } }.value,
                         onBack = internalOnDismissRequest,
                     )
                     content()
-                },
-            )
+                }
+            } else {
+                Surface(
+                    modifier = sheetModifier,
+                    shape = sheetShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    content = {
+                        BackHandler(
+                            enabled = enableImplicitDismiss && remember { derivedStateOf { alpha > 0f } }.value,
+                            onBack = internalOnDismissRequest,
+                        )
+                        content()
+                    },
+                )
+            }
 
             LaunchedEffect(Unit) {
                 targetAlpha = 1f
@@ -141,55 +157,67 @@ fun AdaptiveSheet(
                 },
             contentAlignment = Alignment.BottomCenter,
         ) {
-            Surface(
-                modifier = Modifier
-                    .widthIn(max = 460.dp)
-                    .clickable(
-                        interactionSource = null,
-                        indication = null,
-                        onClick = {},
-                    )
-                    .then(
-                        if (enableImplicitDismiss) {
-                            Modifier.nestedScroll(
-                                remember(anchoredDraggableState) {
-                                    anchoredDraggableState.preUpPostDownNestedScrollConnection {
-                                        scope.launch { anchoredDraggableState.settle(sheetAnimationSpec) }
-                                    }
-                                },
-                            )
-                        } else {
-                            Modifier
-                        },
-                    )
-                    .then(modifier)
-                    .offset {
-                        IntOffset(
-                            0,
-                            anchoredDraggableState.offset
-                                .takeIf { it.isFinite() }
-                                ?.roundToInt()
-                                ?: 0,
+            val sheetModifier = Modifier
+                .widthIn(max = 460.dp)
+                .clickable(
+                    interactionSource = null,
+                    indication = null,
+                    onClick = {},
+                )
+                .then(
+                    if (enableImplicitDismiss) {
+                        Modifier.nestedScroll(
+                            remember(anchoredDraggableState) {
+                                anchoredDraggableState.preUpPostDownNestedScrollConnection {
+                                    scope.launch { anchoredDraggableState.settle(sheetAnimationSpec) }
+                                }
+                            },
                         )
-                    }
-                    .anchoredDraggable(
-                        state = anchoredDraggableState,
-                        orientation = Orientation.Vertical,
-                        enabled = enableImplicitDismiss,
-                        flingBehavior = flingBehavior,
+                    } else {
+                        Modifier
+                    },
+                )
+                .then(modifier)
+                .offset {
+                    IntOffset(
+                        0,
+                        anchoredDraggableState.offset
+                            .takeIf { it.isFinite() }
+                            ?.roundToInt()
+                            ?: 0,
                     )
-                    .navigationBarsPadding()
-                    .statusBarsPadding(),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                content = {
+                }
+                .anchoredDraggable(
+                    state = anchoredDraggableState,
+                    orientation = Orientation.Vertical,
+                    enabled = enableImplicitDismiss,
+                    flingBehavior = flingBehavior,
+                )
+                .navigationBarsPadding()
+                .statusBarsPadding()
+            val sheetShape = MaterialTheme.shapes.extraLarge
+            if (container != null) {
+                container(sheetModifier, sheetShape) {
                     BackHandler(
                         enabled = enableImplicitDismiss && anchoredDraggableState.targetValue == 0,
                         onBack = internalOnDismissRequest,
                     )
                     content()
-                },
-            )
+                }
+            } else {
+                Surface(
+                    modifier = sheetModifier,
+                    shape = sheetShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    content = {
+                        BackHandler(
+                            enabled = enableImplicitDismiss && anchoredDraggableState.targetValue == 0,
+                            onBack = internalOnDismissRequest,
+                        )
+                        content()
+                    },
+                )
+            }
 
             LaunchedEffect(anchoredDraggableState) {
                 scope.launch { anchoredDraggableState.animateTo(0) }
