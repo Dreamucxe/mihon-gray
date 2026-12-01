@@ -179,6 +179,12 @@
     <string name="onboarding_action_finish">Get started</string>
     <string name="onboarding_storage_info">Select a folder where %1$s will store chapter downloads, backups, and more.\n\nA dedicated folder is recommended.\n\nSelected folder: %2$s</string>
     <string name="onboarding_storage_action_select">Select a folder</string>
+    <string name="onboarding_storage_all_files_info">Android blocks apps from creating folders in Download unless they have all files access. Grant it to keep downloads in the Download folder; otherwise %1$s uses its own app folder.</string>
+    <string name="onboarding_storage_all_files_action_grant">Allow all files access</string>
+    <string name="onboarding_storage_all_files_action_use_download">Use Download folder</string>
+    <string name="onboarding_storage_all_files_granted">All files access granted</string>
+    <string name="onboarding_storage_all_files_not_granted">All files access not granted</string>
+    <string name="onboarding_storage_downloads_restricted">Android restricts the Download folder. Grant all files access or select a different folder.</string>
     <string name="onboarding_storage_help_info">Updating from an older version and not sure what to select? Refer to the storage guide for more information.</string>
     <string name="onboarding_storage_help_action">Storage guide</string>
     <string name="app_migrating_title">Finishing the update</string>
@@ -610,6 +616,10 @@
       <!-- Data and storage section -->
     <string name="pref_storage_location">Storage location</string>
     <string name="pref_storage_location_info">Used for automatic backups, chapter downloads, and local source.</string>
+    <string name="pref_all_files_access">All files access</string>
+    <string name="pref_all_files_access_summary">Allow %1$s to create downloads in the Download folder. Without it, downloads are stored in the app folder.</string>
+    <string name="pref_all_files_access_granted">Granted</string>
+    <string name="pref_all_files_access_not_granted">Not granted</string>
     <string name="pref_create_backup">Create backup</string>
     <string name="pref_restore_backup">Restore backup</string>
     <string name="pref_backup_interval">Automatic backup frequency</string>

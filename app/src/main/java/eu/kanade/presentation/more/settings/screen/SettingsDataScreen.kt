@@ -1,7 +1,9 @@
 package eu.kanade.presentation.more.settings.screen
 
+import android.Manifest
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,6 +23,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
@@ -35,6 +38,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.core.net.toUri
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.hippo.unifile.UniFile
 import eu.kanade.presentation.components.GlassAlertDialog
 import eu.kanade.presentation.more.settings.Preference
@@ -46,7 +52,9 @@ import eu.kanade.tachiyomi.data.backup.create.BackupCreateWorker
 import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreWorker
 import eu.kanade.tachiyomi.data.export.LibraryExporter
 import eu.kanade.tachiyomi.data.export.LibraryExporter.ExportOptions
+import eu.kanade.tachiyomi.util.storage.StorageLocationResolver
 import eu.kanade.tachiyomi.util.system.DeviceUtil
+import eu.kanade.tachiyomi.util.system.StorageAccess
 import eu.kanade.tachiyomi.util.system.launchOrToast
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.workManager
@@ -103,6 +111,13 @@ data object SettingsDataScreen : SearchableSettings {
         return listOf(
             getStorageLocationPref(storagePreferences = storagePreferences),
             Preference.PreferenceItem.InfoPreference(stringResource(MR.strings.pref_storage_location_info)),
+            getAllFilesAccessPref(),
+            Preference.PreferenceItem.InfoPreference(
+                stringResource(
+                    MR.strings.pref_all_files_access_summary,
+                    stringResource(MR.strings.app_name),
+                ),
+            ),
 
             getBackupAndRestoreGroup(backupPreferences = backupPreferences),
             getDataGroup(),
@@ -135,8 +150,13 @@ data object SettingsDataScreen : SearchableSettings {
                     context.toast(MR.strings.file_picker_uri_permission_unsupported)
                 }
 
-                UniFile.fromUri(context, uri)?.let {
+                val resolvedUri = StorageLocationResolver.resolve(context, uri)
+                UniFile.fromUri(context, resolvedUri)?.let {
                     storageDirPref.set(it.uri.toString())
+                }
+
+                if (resolvedUri == uri && uri.authority == "com.android.providers.downloads.documents") {
+                    context.toast(MR.strings.onboarding_storage_downloads_restricted)
                 }
             }
         }
@@ -149,7 +169,7 @@ data object SettingsDataScreen : SearchableSettings {
         val context = LocalContext.current
         val storageDir by storageDirPref.collectAsState()
 
-        if (storageDir == storageDirPref.defaultValue()) {
+        if (!storageDirPref.isSet()) {
             return stringResource(MR.strings.no_location_set)
         }
 
@@ -170,6 +190,48 @@ data object SettingsDataScreen : SearchableSettings {
             title = stringResource(MR.strings.pref_storage_location),
             subtitle = storageLocationText(storagePreferences.baseStorageDirectory),
             onClick = { pickStorageLocation.launchOrToast(context, null) },
+        )
+    }
+
+    @Composable
+    private fun getAllFilesAccessPref(): Preference.PreferenceItem.TextPreference {
+        val context = LocalContext.current
+        val lifecycleOwner = LocalLifecycleOwner.current
+        var granted by remember { mutableStateOf(StorageAccess.hasAllFilesAccess(context)) }
+        val permissionLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.RequestPermission(),
+        ) {
+            granted = StorageAccess.hasAllFilesAccess(context)
+        }
+
+        DisposableEffect(lifecycleOwner.lifecycle) {
+            val observer = object : DefaultLifecycleObserver {
+                override fun onResume(owner: LifecycleOwner) {
+                    granted = StorageAccess.hasAllFilesAccess(context)
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose {
+                lifecycleOwner.lifecycle.removeObserver(observer)
+            }
+        }
+
+        return Preference.PreferenceItem.TextPreference(
+            title = stringResource(MR.strings.pref_all_files_access),
+            subtitle = stringResource(
+                if (granted) {
+                    MR.strings.pref_all_files_access_granted
+                } else {
+                    MR.strings.pref_all_files_access_not_granted
+                },
+            ),
+            onClick = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    StorageAccess.openAllFilesAccessSettings(context)
+                } else {
+                    permissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                }
+            },
         )
     }
 
